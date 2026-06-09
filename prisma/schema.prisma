@@ -1,0 +1,154 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+////////////////////////////////////////////////////////////
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  email     String?
+  role      Role     @default(USER)
+  orders    Order[]
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  price       Int
+  fileUrl     String
+  orders      Order[]
+  createdAt   DateTime @default(now())
+}
+
+
+model Order {
+  id        String   @id @default(cuid())
+  userId    String
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+  
+  //  ADD THIS - Optional relation (doesn't break existing code)
+  payment   Payment?  // Note the ? - this makes it optional
+}
+
+//  ADD NEW MODEL - This won't affect existing tables
+model Payment {
+  id              String   @id @default(cuid())
+  orderId         String   @unique  // One-to-one optional relation
+  amount          Float
+  paymentMethod   String   @default("bank_transfer")
+  transactionId   String?
+  bankReference   String?
+  status          String   @default("pending")
+  adminNotes      String?
+  paidAt          DateTime?
+  approvedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  // This creates a new foreign key column in Payment table only
+  // Order table remains unchanged
+  order           Order    @relation(fields: [orderId], references: [id])
+  
+  @@index([orderId])
+  @@index([status])
+}
+
+//  ADD NEW MODEL - Completely independent
+model BankAccount {
+  id          String   @id @default(cuid())
+  bankName    String
+  accountTitle String
+  accountNumber String
+  iban        String?
+  branchCode  String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum OrderStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+
+///////////////////////////////////////////////////////
+// Your existing models remain EXACTLY as they are
+// DO NOT modify existing fields or relations
+
+// model Order {
+//   id        String   @id @default(cuid())
+//   userId    String
+//   status    String   @default("PENDING")
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+  
+//   productId String
+//   product   Product  @relation(fields: [productId], references: [id])
+//   user      User     @relation(fields: [userId], references: [id])
+  
+//   //  ADD THIS - Optional relation (doesn't break existing code)
+//   payment   Payment?  // Note the ? - this makes it optional
+// }
+
+//  ADD NEW MODEL - This won't affect existing tables
+// model Payment {
+//   id              String   @id @default(cuid())
+//   orderId         String   @unique  // One-to-one optional relation
+//   amount          Float
+//   paymentMethod   String   @default("bank_transfer")
+//   transactionId   String?
+//   bankReference   String?
+//   status          String   @default("pending")
+//   adminNotes      String?
+//   paidAt          DateTime?
+//   approvedAt      DateTime?
+//   createdAt       DateTime @default(now())
+//   updatedAt       DateTime @updatedAt
+  
+//   // This creates a new foreign key column in Payment table only
+//   // Order table remains unchanged
+//   order           Order    @relation(fields: [orderId], references: [id])
+  
+//   @@index([orderId])
+//   @@index([status])
+// }
+
+// //  ADD NEW MODEL - Completely independent
+// model BankAccount {
+//   id          String   @id @default(cuid())
+//   bankName    String
+//   accountTitle String
+//   accountNumber String
+//   iban        String?
+//   branchCode  String?
+//   isActive    Boolean  @default(true)
+//   createdAt   DateTime @default(now())
+//   updatedAt   DateTime @updatedAt
+// }
+// ///////////////////////////////////////////////////////////////////
